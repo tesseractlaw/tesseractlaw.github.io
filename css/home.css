@@ -392,6 +392,7 @@ h3 { font-family: var(--sans); font-weight: 600; letter-spacing: -0.01em; }
 .news-list h4 { font-size: .98rem; font-weight: 600; line-height: 1.35; margin: .25rem 0 .3rem; color: var(--ink); }
 .news-list h4 a:hover { color: var(--gold-ink); }
 .news-list p { font-size: .86rem; color: var(--ink-2); line-height: 1.5; }
+.news-tag { display: inline-block; padding: .1rem .4rem; margin-right: .2rem; border-radius: 3px; background: var(--gold-ink); color: #fff; letter-spacing: .1em; }
 
 @media (max-width: 900px) {
   .space-grid { grid-template-columns: 1fr; }

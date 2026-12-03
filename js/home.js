@@ -327,18 +327,58 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
 /* ---------- 3. PAGE BEHAVIOUR ---------- */
 
 // Space news (right-hand panel)
+// Live headlines come from the free Spaceflight News API, refreshed every
+// 30 minutes. Your own picks in data/news.js (the ones with a legal angle)
+// are pinned on top for 21 days after their date, then give way to the
+// live feed. If the feed is down, your own list is shown instead.
 (function renderNews() {
   const list = document.getElementById('news-list');
-  const items = (window.MISSION_LOG || []).slice(0, 5);
   if (!list) return;
-  if (!items.length) { list.closest('.panel').style.display = 'none'; return; }
+  const SHOW = 5, PIN_MAX = 2, PIN_DAYS = 21;
+  const FEED = 'https://api.spaceflightnewsapi.net/v4/articles/?limit=12&ordering=-published_at';
+  const CACHE_KEY = 'tl-news-v1', CACHE_MIN = 30;
+  const own = window.MISSION_LOG || [];
   const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  list.innerHTML = items.map(n => `
-    <li>
-      <span class="news-meta">${esc(n.date)} · ${esc(n.source)}</span>
+  const fmt = d => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const MON = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+  const parse = s => { const m = /^(\d{1,2})\s+([a-z]{3})[a-z]*\s+(\d{4})$/i.exec(String(s || '').trim());
+    return m && MON[m[2].toLowerCase()] != null ? new Date(+m[3], MON[m[2].toLowerCase()], +m[1]).getTime() : NaN; };
+  const trim = (t, n) => { t = String(t || '').trim(); return t.length > n ? t.slice(0, t.lastIndexOf(' ', n)) + '…' : t; };
+
+  const item = (n, pinned) => `
+    <li${pinned ? ' class="news-pinned"' : ''}>
+      <span class="news-meta">${pinned ? '<span class="news-tag">Legal angle</span> ' : ''}${esc(n.date)} · ${esc(n.source)}</span>
       <h4>${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)} ↗</a>` : esc(n.title)}</h4>
-      <p>${esc(n.angle)}</p>
-    </li>`).join('');
+      ${n.angle ? `<p>${esc(n.angle)}</p>` : ''}
+    </li>`;
+
+  function render(live) {
+    const cutoff = Date.now() - PIN_DAYS * 864e5;
+    const pinned = own.filter(n => { const t = parse(n.date); return !isNaN(t) && t >= cutoff; }).slice(0, PIN_MAX);
+    const seen = new Set(pinned.map(n => n.url));
+    const fresh = (live || []).filter(a => a.url && !seen.has(a.url)).map(a => ({
+      date: fmt(new Date(a.published_at)), source: a.news_site, url: a.url, title: a.title, angle: trim(a.summary, 150)
+    }));
+    let rows = pinned.map(n => item(n, true)).concat(fresh.slice(0, SHOW - pinned.length).map(n => item(n, false)));
+    if (!fresh.length) rows = own.slice(0, SHOW).map(n => item(n, !!n.angle));   // feed unavailable
+    if (!rows.length) { list.closest('.panel').style.display = 'none'; return; }
+    list.innerHTML = rows.join('');
+  }
+
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+    if (c && Date.now() - c.t < CACHE_MIN * 60000) { render(c.d); return; }
+  } catch (e) {}
+
+  render(null);   // show your own list straight away, then swap in live headlines
+  fetch(FEED)
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(j => {
+      const d = (j.results || []).map(a => ({ title: a.title, url: a.url, news_site: a.news_site, summary: a.summary, published_at: a.published_at }));
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ t: Date.now(), d })); } catch (e) {}
+      render(d);
+    })
+    .catch(() => {});
 })();
 
 // Nav: solid background after hero, mobile menu
