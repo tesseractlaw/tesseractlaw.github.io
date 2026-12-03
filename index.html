@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
   <link rel="canonical" href="https://tesseractlaw.github.io/">
-  <link rel="stylesheet" href="css/home.css?v=3">
+  <link rel="stylesheet" href="css/home.css?v=4">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='18' y='18' width='46' height='46' fill='none' stroke='%23d9a441' stroke-width='7'/><rect x='36' y='36' width='46' height='46' fill='none' stroke='%234f8cff' stroke-width='7'/></svg>">
 </head>
 <body>
@@ -75,9 +75,75 @@
         
       </div>
 
-      <a class="feature reveal" href="posts/who-owns-the-moon.html">
-        <div class="feature-art art-moon" aria-hidden="true">
+      <a class="feature reveal" href="posts/how-launch-slots-work.html">
+        <div class="feature-art art-launch" aria-hidden="true">
           <svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <linearGradient id="dawnG" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0e1d45"/>
+                <stop offset="55%" stop-color="#3a4f8f"/>
+                <stop offset="85%" stop-color="#d08d98"/>
+                <stop offset="100%" stop-color="#f6c48a"/>
+              </linearGradient>
+              <linearGradient id="seaG" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#5a6c9c"/>
+                <stop offset="100%" stop-color="#0b1634"/>
+              </linearGradient>
+              <radialGradient id="sunG" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#ffe2ae"/>
+                <stop offset="100%" stop-color="#ffe2ae" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <rect width="600" height="260" fill="url(#dawnG)"/>
+            <g class="twinkle">
+              <circle cx="70" cy="40" r="1.2" fill="#fff"/><circle cx="190" cy="70" r="1" fill="#fff"/>
+              <circle cx="300" cy="30" r="1.1" fill="#fff"/><circle cx="520" cy="50" r="1" fill="#fff"/>
+              <circle cx="420" cy="90" r=".9" fill="#fff"/>
+            </g>
+            <circle cx="160" cy="262" r="110" fill="url(#sunG)"/>
+            <path d="M128 262 a32 32 0 0 1 64 0z" fill="#ffe2ae"/>
+            <rect y="260" width="600" height="140" fill="url(#seaG)"/>
+            <g fill="#ffd9a0" opacity=".55"><rect x="140" y="272" width="40" height="2"/><rect x="128" y="290" width="62" height="2"/><rect x="118" y="312" width="80" height="2"/><rect x="150" y="336" width="34" height="2"/></g>
+            <ellipse cx="560" cy="268" rx="70" ry="5" fill="none" stroke="#ffb27a" stroke-dasharray="5 5" opacity=".6"/>
+            <path d="M520 262 Q560 257 600 258 L600 263 Z" fill="#34406a"/><path d="M300 400 Q360 336 430 334 L600 330 L600 400 Z" fill="#1a2547"/>
+            <rect x="440" y="328" width="96" height="7" fill="#3a466e"/>
+            <g stroke="#9aa6c8" stroke-width="1.4" fill="none">
+              <rect x="446" y="196" width="16" height="132"/>
+              <path d="M446 196 L462 212 M462 196 L446 212 M446 212 L462 228 M462 212 L446 228 M446 228 L462 244 M462 228 L446 244 M446 244 L462 260 M462 244 L446 260 M446 260 L462 276 M462 260 L446 276 M446 276 L462 292 M462 276 L446 292 M446 292 L462 308 M462 292 L446 308"/>
+            </g>
+            <rect x="462" y="226" width="14" height="5" fill="#c9d1ea"/>
+            <circle cx="454" cy="191" r="2.4" fill="#ff5a4a"/>
+            <g class="pad-rocket">
+              <rect x="478" y="236" width="24" height="88" fill="#f1f3f8"/>
+              <rect x="478" y="230" width="24" height="6" fill="#d9a441"/>
+              <rect x="478" y="208" width="24" height="22" fill="#f1f3f8"/>
+              <path d="M476 208 L476 200 Q478 188 490 186 Q502 188 504 200 L504 208 Z" fill="#f1f3f8"/>
+              <rect x="487" y="250" width="6" height="18" fill="#4f8cff"/>
+              <path d="M478 316 L470 326 L478 324 Z M502 316 L510 326 L502 324 Z" fill="#8f97ad"/>
+            </g>
+            <g class="steam" fill="#ffece0">
+              <circle cx="470" cy="332" r="10" opacity=".5"/><circle cx="512" cy="334" r="12" opacity=".45"/><circle cx="455" cy="336" r="8" opacity=".35"/>
+            </g>
+            <g font-family="Space Mono, monospace" font-size="10" fill="#fff">
+              <rect x="270" y="34" width="176" height="52" rx="8" fill="rgba(6,13,31,.55)" stroke="rgba(217,164,65,.5)"/>
+              <text x="282" y="54" fill="#d9a441">LAUNCH WINDOW</text>
+              <text x="282" y="74" class="blink">OPEN · T−00:00:05</text>
+            </g>
+          </svg>
+          <span class="badge">Latest</span>
+        </div>
+        <div class="feature-body">
+          <p class="tag">Launch &amp; Contracts · Range scheduling</p>
+          <h3>How Do You Book a Rocket? Launch Slots, Range Dates and the Fine Print</h3>
+          <p>A satellite needs a seat on a rocket, a date at the spaceport, closed airspace and a licence before it can fly. How each one is obtained, what launch contracts say when the date slips, and why India's rules for getting onto the pad at Sriharikota are still not written down.</p>
+          <p class="meta">December 2026 · 10 min read <span class="read">Read article →</span></p>
+        </div>
+      </a>
+
+      <div class="card-grid">
+        <a class="card reveal" href="posts/who-owns-the-moon.html">
+          <div class="card-art art-moon" aria-hidden="true">
+            <svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice">
             <defs>
               <radialGradient id="moonG" cx="40%" cy="35%" r="70%">
                 <stop offset="0%" stop-color="#f4efe2"/>
@@ -117,15 +183,39 @@
               <text x="15" y="13" text-anchor="middle" font-family="Space Mono, monospace" font-size="9" fill="#0a1633">?</text>
             </g>
           </svg>
-          <span class="badge">Latest</span>
+          </div>
+          <div class="card-body">
+            <p class="tag">Outer Space Treaty · Lunar resources</p>
+            <h3>Who Owns the Moon? India's Position Under the Outer Space Treaty</h3>
+            <p>No nation can appropriate the Moon. Can a company own the ice it digs out of it, and where does India stand?</p>
+            <p class="meta">November 2026 · 8 min read <span class="read">Read article →</span></p>
+          </div>
+        </a>
+        <div class="card card-soon reveal">
+          <div class="card-art" aria-hidden="true">
+            <svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice">
+              <rect width="600" height="400" fill="#0a1633"/>
+              <g class="twinkle"><circle cx="60" cy="60" r="1.2" fill="#fff"/><circle cx="540" cy="80" r="1" fill="#fff"/><circle cx="420" cy="40" r="1.1" fill="#fff"/><circle cx="160" cy="130" r=".9" fill="#fff"/></g>
+              <circle cx="300" cy="470" r="190" fill="#2f6fe0"/>
+              <path d="M200 330 q40 -30 90 -10 t90 0 q20 30 -10 50 t-110 10 q-40 -10 -60 -50z" fill="#4fae7a" opacity=".9"/>
+              <path d="M40 400 A300 300 0 0 1 560 400" fill="none" stroke="#d9a441" stroke-dasharray="4 7" stroke-width="1.6"/>
+              <g fill="#e7e2d4" class="sats">
+                <g transform="translate(118 210)"><rect x="-6" y="-5" width="12" height="10"/><rect x="-24" y="-3" width="16" height="6" fill="#4f8cff"/><rect x="8" y="-3" width="16" height="6" fill="#4f8cff"/></g>
+                <g transform="translate(300 102)"><rect x="-6" y="-5" width="12" height="10"/><rect x="-24" y="-3" width="16" height="6" fill="#4f8cff"/><rect x="8" y="-3" width="16" height="6" fill="#4f8cff"/></g>
+                <g transform="translate(482 210)"><rect x="-6" y="-5" width="12" height="10"/><rect x="-24" y="-3" width="16" height="6" fill="#4f8cff"/><rect x="8" y="-3" width="16" height="6" fill="#4f8cff"/></g>
+              </g>
+              <rect x="200" y="150" width="34" height="18" rx="3" fill="none" stroke="#d9a441" stroke-dasharray="3 3"/>
+            </svg>
+            <span class="badge">Coming next</span>
+          </div>
+          <div class="card-body">
+            <p class="tag">Satellites &amp; Spectrum · ITU</p>
+            <h3>Satellite Slots: Who Gets a Place in Orbit?</h3>
+            <p>Orbital positions and radio frequencies are coordinated through the ITU, largely on a first-come basis. How that system works, and what it means for Indian operators.</p>
+            <p class="meta">Coming soon</p>
+          </div>
         </div>
-        <div class="feature-body">
-          <p class="tag">Outer Space Treaty · Lunar resources</p>
-          <h3>Who Owns the Moon? India's Position Under the Outer Space Treaty</h3>
-          <p>Several countries are heading back to the Moon and private companies are planning to mine it. The Outer Space Treaty says no nation can appropriate the Moon. So can anyone own the water ice at the south pole, and where does India stand?</p>
-          <p class="meta">November 2026 · 8 min read <span class="read">Read article →</span></p>
-        </div>
-      </a>
+      </div>
     </div>
   </section>
 
