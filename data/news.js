@@ -7,7 +7,9 @@
       source : who reported it
       url    : link to the original story
       angle  : one or two lines on the legal question it raises
-    The homepage shows the 6 most recent entries.
+    Live headlines now fill the news panel automatically. Anything you
+    add here is pinned on top, marked "Legal angle", for 21 days after
+    its date. If the live feed is ever down, this list is shown instead.
 */
 window.MISSION_LOG = [
   {
