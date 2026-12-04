@@ -1,9 +1,11 @@
 /* =====================================================
    TESSERACT LAW: launch pad scene (article hero)
    Used on: posts/how-launch-slots-work.html
-   Loop: a rocket rolls out to the pad at sunrise, the launch
-   window opens, the service arm swings away, it lifts off over
-   the sea, and the next rocket on the manifest rolls in.
+   Loop: a rocket rolls out to the pad at sunrise with a flat top.
+   The customer marches up, contract in hand, and demands a pointy
+   top. A crane swaps the nose, the customer is delighted and walks
+   off the pad, the window opens, the rocket lifts off over the sea,
+   and the next rocket on the manifest rolls in.
    ===================================================== */
 (function launchScene() {
   const canvas = document.getElementById('launch-scene');
@@ -11,8 +13,15 @@
   const ctx = canvas.getContext('2d');
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const LOOP = 22;                       // seconds per cycle
-  const ROLL_END = 3, COUNT_END = 8.4, IGNITE_END = 9.2, ASCENT_END = 16;
+  const LOOP = 28;                       // seconds per cycle
+  const ROLL_END = 3, GAG_END = 9.6, COUNT_END = 14.6, IGNITE_END = 15.4, ASCENT_END = 22.2;
+  // the customer's demand, then the verdict once the nose is swapped (rotates each loop)
+  const DEMANDS = [
+    [['Change request:', 'make the top POINTY!'], ['Perfect!', 'Now launch it.']],
+    [['I am the customer.', 'The top must be POINTY!'], ['Much better.', 'Proceed.']],
+    [['Read clause 4.2:', 'top shall be POINTY!'], ['Pointy.', 'Approved!']],
+    [['Flat? No, no, no.', 'POINTY!'], ['Beautiful.', 'Launch!']]
+  ];
   const MANIFEST = [
     ['SLOT 01', 'Earth observation', 'Sun-synchronous orbit'],
     ['SLOT 02', 'Rideshare, 38 payloads', 'Sun-synchronous orbit'],
@@ -161,7 +170,8 @@
   }
 
   /* ---------- rocket ---------- */
-  function drawRocket(x, y, angle, flame, shake) {
+  // nose: { flat: lift or null, pointy: lift or null }; lift is how far the piece is raised
+  function drawRocket(x, y, angle, flame, shake, nose = { pointy: 0 }) {
     const w = 15 * S;                    // body half width
     ctx.save();
     ctx.translate(x + (shake ? (Math.random() - .5) * 1.6 : 0), y);
@@ -184,13 +194,9 @@
     // interstage band and second stage
     ctx.fillStyle = '#d9a441'; ctx.fillRect(-w, -R * 0.66, w * 2, R * 0.04);
     ctx.fillStyle = body; ctx.fillRect(-w, -R * 0.86, w * 2, R * 0.2);
-    // fairing
-    ctx.beginPath();
-    ctx.moveTo(-w * 1.12, -R * 0.86);
-    ctx.lineTo(-w * 1.12, -R * 0.93);
-    ctx.quadraticCurveTo(-w * 1.05, -R * 1.02, 0, -R);
-    ctx.quadraticCurveTo(w * 1.05, -R * 1.02, w * 1.12, -R * 0.93);
-    ctx.lineTo(w * 1.12, -R * 0.86); ctx.closePath(); ctx.fill();
+    // nose
+    if (nose.flat != null) drawFlatTop(w, body, -nose.flat);
+    if (nose.pointy != null) drawPointyTop(w, body, -nose.pointy);
     // markings
     ctx.fillStyle = '#0e1d45'; ctx.fillRect(-w, -R * 0.42, w * 2, 3 * S);
     ctx.fillStyle = '#4f8cff'; ctx.fillRect(-w * 0.25, -R * 0.36, w * 0.5, R * 0.16);
@@ -199,6 +205,104 @@
     ctx.beginPath(); ctx.moveTo(-w, -8 * S); ctx.lineTo(-w * 1.7, 0); ctx.lineTo(-w, -30 * S); ctx.fill();
     ctx.beginPath(); ctx.moveTo(w, -8 * S); ctx.lineTo(w * 1.7, 0); ctx.lineTo(w, -30 * S); ctx.fill();
     ctx.restore();
+  }
+
+  function drawFlatTop(w, fill, dy) {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.moveTo(-w * 1.12, -R * 0.86 + dy);
+    ctx.lineTo(-w * 1.12, -R * 0.93 + dy);
+    ctx.lineTo(-w * 0.9, -R * 0.97 + dy);
+    ctx.lineTo(w * 0.9, -R * 0.97 + dy);
+    ctx.lineTo(w * 1.12, -R * 0.93 + dy);
+    ctx.lineTo(w * 1.12, -R * 0.86 + dy); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#8f97ad'; ctx.fillRect(-w * 0.9, -R * 0.975 + dy, w * 1.8, 2 * S);
+  }
+
+  function drawPointyTop(w, fill, dy) {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.moveTo(-w * 1.12, -R * 0.86 + dy);
+    ctx.lineTo(-w * 1.12, -R * 0.9 + dy);
+    ctx.quadraticCurveTo(-w * 0.9, -R * 1.02 + dy, 0, -R * 1.14 + dy);
+    ctx.quadraticCurveTo(w * 0.9, -R * 1.02 + dy, w * 1.12, -R * 0.9 + dy);
+    ctx.lineTo(w * 1.12, -R * 0.86 + dy); ctx.closePath(); ctx.fill();
+  }
+
+  /* ---------- the customer (an original character) ---------- */
+  // pose: 'walk' | 'angry' | 'happy'
+  function drawCustomer(x, y, pose, t, facing) {
+    const k = S * (mobile ? 1.15 : 1.3);
+    const hop = pose === 'happy' ? Math.abs(Math.sin(t * 9)) * 7 * k : pose === 'angry' ? Math.abs(Math.sin(t * 14)) * 1.5 * k : 0;
+    const swing = pose === 'walk' ? Math.sin(t * 12) * 0.5 : 0;
+    ctx.save(); ctx.translate(x, y - hop); ctx.scale(facing, 1);
+    ctx.lineCap = 'round';
+    // legs
+    ctx.strokeStyle = '#1b2240'; ctx.lineWidth = 4 * k;
+    ctx.beginPath(); ctx.moveTo(-3 * k, -16 * k); ctx.lineTo(-3 * k + Math.sin(swing) * 9 * k, 0);
+    ctx.moveTo(3 * k, -16 * k); ctx.lineTo(3 * k - Math.sin(swing) * 9 * k, 0); ctx.stroke();
+    // suit
+    ctx.fillStyle = '#26305a';
+    ctx.beginPath(); ctx.moveTo(-8 * k, -15 * k); ctx.lineTo(8 * k, -15 * k); ctx.lineTo(7 * k, -36 * k); ctx.lineTo(-7 * k, -36 * k); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(-3 * k, -36 * k); ctx.lineTo(3 * k, -36 * k); ctx.lineTo(0, -27 * k); ctx.fill();
+    ctx.fillStyle = '#d9a441'; ctx.beginPath(); ctx.moveTo(-1.4 * k, -34 * k); ctx.lineTo(1.4 * k, -34 * k); ctx.lineTo(0, -24 * k); ctx.fill();
+    // arms
+    ctx.strokeStyle = '#26305a'; ctx.lineWidth = 3.6 * k;
+    ctx.beginPath();
+    if (pose === 'angry') {          // one arm jabbing at the rocket, contract in the other
+      ctx.moveTo(-6 * k, -33 * k); ctx.lineTo(-16 * k, -46 * k);
+      ctx.moveTo(6 * k, -33 * k); ctx.lineTo(10 * k, -22 * k);
+    } else if (pose === 'happy') {   // both arms up
+      ctx.moveTo(-6 * k, -33 * k); ctx.lineTo(-13 * k, -49 * k);
+      ctx.moveTo(6 * k, -33 * k); ctx.lineTo(13 * k, -49 * k);
+    } else {
+      ctx.moveTo(-6 * k, -33 * k); ctx.lineTo(-7 * k - Math.sin(swing) * 6 * k, -20 * k);
+      ctx.moveTo(6 * k, -33 * k); ctx.lineTo(10 * k, -22 * k);
+    }
+    ctx.stroke();
+    // the contract (a rolled document) unless both hands are up
+    if (pose !== 'happy') {
+      ctx.fillStyle = '#f3ede0'; ctx.fillRect(8 * k, -25 * k, 7 * k, 9 * k);
+      ctx.fillStyle = '#9aa0b2'; ctx.fillRect(9.5 * k, -22.5 * k, 4 * k, 1 * k); ctx.fillRect(9.5 * k, -20 * k, 4 * k, 1 * k);
+    }
+    // head
+    ctx.fillStyle = '#e8b98f'; ctx.beginPath(); ctx.arc(0, -43 * k, 7.5 * k, 0, 7); ctx.fill();
+    ctx.fillStyle = '#3a2a22'; ctx.beginPath(); ctx.arc(0, -45 * k, 7.6 * k, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
+    // face
+    ctx.strokeStyle = '#2a1f1a'; ctx.lineWidth = 1.3 * k;
+    ctx.fillStyle = '#2a1f1a';
+    ctx.beginPath(); ctx.arc(-2.8 * k, -43 * k, 0.9 * k, 0, 7); ctx.arc(2.8 * k, -43 * k, 0.9 * k, 0, 7); ctx.fill();
+    ctx.beginPath();
+    if (pose === 'angry') {
+      ctx.moveTo(-5 * k, -47 * k); ctx.lineTo(-1 * k, -45.5 * k); ctx.moveTo(5 * k, -47 * k); ctx.lineTo(1 * k, -45.5 * k);   // frown brows
+      ctx.moveTo(-2.5 * k, -38.6 * k); ctx.quadraticCurveTo(0, -40.4 * k, 2.5 * k, -38.6 * k);
+    } else {
+      ctx.moveTo(-3 * k, -40 * k); ctx.quadraticCurveTo(0, -37 * k, 3 * k, -40 * k);   // smile
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawBubble(x, y, lines, alpha) {
+    if (alpha <= 0) return;
+    ctx.save(); ctx.globalAlpha = alpha;
+    const fs = mobile ? 11 : 13;
+    ctx.font = `600 ${fs}px "Space Grotesk", sans-serif`;
+    const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + 22, h = lines.length * (fs + 5) + 14;
+    let bx = Math.min(Math.max(x - w / 2, 8), W - w - 8), by = y - h - 12;
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = 'rgba(14,29,69,.25)'; ctx.lineWidth = 1;
+    roundRect(bx, by, w, h, 10); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - 6, by + h - 0.5); ctx.lineTo(x + 6, by + h - 0.5); ctx.lineTo(x + 1, by + h + 10); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#0e1d45'; ctx.textAlign = 'left';
+    lines.forEach((l, i) => ctx.fillText(l, bx + 11, by + 10 + fs + i * (fs + 5) - 2));
+    ctx.restore();
+  }
+
+  function drawCable(x, endY) {
+    ctx.strokeStyle = 'rgba(220,226,240,.85)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, endY); ctx.stroke();
+    ctx.strokeStyle = '#d9a441'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, endY + 3, 3.5, 0, Math.PI); ctx.stroke();
   }
 
   function drawTransporter(x) {
@@ -245,19 +349,20 @@
 
     let label, t;
     if (c < ROLL_END) { label = 'ROLLOUT TO PAD'; t = ''; }
+    else if (c < GAG_END) { label = mobile ? 'HOLD' : 'HOLD · CUSTOMER CHANGE REQUEST'; t = ''; }
     else if (c < COUNT_END) { const s = Math.ceil(COUNT_END - c); label = 'WINDOW OPEN'; t = 'T−00:00:' + String(s).padStart(2, '0'); }
     else if (c < ASCENT_END) { const s = Math.floor(c - COUNT_END); label = 'LIFTOFF'; t = 'T+00:00:' + String(s).padStart(2, '0'); }
     else { label = mobile ? 'NEXT ON MANIFEST' : 'SLOT USED · NEXT ON MANIFEST'; t = ''; }
     ctx.font = mono(mobile ? 9.5 : 10.5);
-    ctx.fillStyle = c >= ROLL_END && c < ASCENT_END ? '#7fe0a6' : 'rgba(255,255,255,.65)';
+    ctx.fillStyle = c >= ROLL_END && c < GAG_END ? '#ffb27a' : c >= GAG_END && c < ASCENT_END ? '#7fe0a6' : 'rgba(255,255,255,.65)';
     ctx.fillText(label, x + pad, y + (mobile ? 62 : 70));
     if (t) { ctx.textAlign = 'right'; ctx.fillStyle = '#fff'; ctx.fillText(t, x + pw - pad, y + (mobile ? 62 : 70)); ctx.textAlign = 'left'; }
     // window bar: fills while the window is open
     const bx = x + pad, by = y + ph - 18, bw = pw - pad * 2;
     ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(bx, by, bw, 4);
-    const fill = clamp01((c - ROLL_END) / (ASCENT_END - ROLL_END));
+    const fill = clamp01((c - GAG_END) / (ASCENT_END - GAG_END));
     ctx.fillStyle = '#d9a441'; ctx.fillRect(bx, by, bw * fill, 4);
-    ctx.fillStyle = '#4f8cff'; ctx.fillRect(bx + bw * ((COUNT_END - ROLL_END) / (ASCENT_END - ROLL_END)) - 1, by - 3, 2, 10);
+    ctx.fillStyle = '#4f8cff'; ctx.fillRect(bx + bw * ((COUNT_END - GAG_END) / (ASCENT_END - GAG_END)) - 1, by - 3, 2, 10);
     ctx.restore();
   }
 
@@ -275,18 +380,24 @@
 
     ctx.clearRect(0, 0, W, H);
     drawSky(t); drawSea(t);
-    drawHazardArea(c >= ROLL_END && c < ASCENT_END ? clamp01((c - ROLL_END) / 0.8) * clamp01((ASCENT_END - c) / 0.8) : 0);
+    drawHazardArea(c >= GAG_END && c < ASCENT_END ? clamp01((c - GAG_END) / 0.8) * clamp01((ASCENT_END - c) / 0.8) : 0);
     drawLand();
 
-    const armOpen = clamp01((c - 5.6) / 1.2);
+    const armOpen = clamp01((c - (GAG_END + 2.2)) / 1.2);
     drawTower(c < ROLL_END ? 0 : armOpen);
 
     const preX = W + 140 * S - (W - padX + 140 * S) * 0.35;   // where the pre-roll leaves off
     if (c < ROLL_END) {
       const x = padX + (preX - padX) * (1 - ease(c / ROLL_END));
       drawTransporter(x);
-      drawRocket(x, padY - 4 * S, 0, 0, false);
+      drawRocket(x, padY - 4 * S, 0, 0, false, { flat: 0 });
+    } else if (c < GAG_END) {
+      drawGag(c, t, n);
     } else if (c < IGNITE_END) {
+      if (c < GAG_END + 1.6) {                // the happy customer walks off the pad
+        const u = (c - GAG_END) / 1.6;
+        drawCustomer(standX() + (W + 40 * S - standX()) * u * u, padY - 6 * S, 'walk', t, 1);
+      }
       const flame = c < COUNT_END ? 0 : clamp01((c - COUNT_END) / 0.5);
       if (flame > 0 && dt) {
         for (let i = 0; i < 2; i++) {
@@ -314,10 +425,43 @@
       if (c > LOOP - 3.2) {                 // next rocket starts rolling in
         const u = (c - (LOOP - 3.2)) / 3.2;
         const x = W + 140 * S - (W + 140 * S - preX) * u;
-        drawTransporter(x); drawRocket(x, padY - 4 * S, 0, 0, false);
+        drawTransporter(x); drawRocket(x, padY - 4 * S, 0, 0, false, { flat: 0 });
       }
     }
     drawPanel(c, c >= ASCENT_END ? nextMission : mission);
+  }
+
+  const standX = () => Math.min(W - 26 * S, padX + (mobile ? 58 : 92) * S);
+
+  // 3.0 walk in · 3.9 demand · 5.9 crane down · 6.7 flat top lifted away · 7.6 pointy top lowered · 8.5 delight
+  function drawGag(c, t, n) {
+    const [demand, verdict] = DEMANDS[((n % DEMANDS.length) + DEMANDS.length) % DEMANDS.length];
+    const top = padY - 6 * S - R * 0.97;      // where the nose sits
+    const g = c - ROLL_END;
+    let flat = 0, pointy = null, cableY = null;
+    if (g >= 2.9 && g < 3.7) cableY = top * ((g - 2.9) / 0.8);                     // hook comes down
+    else if (g >= 3.7 && g < 4.6) { flat = (top + 40 * S) * ease((g - 3.7) / 0.9); cableY = top - flat; }   // flat top lifted off
+    else if (g >= 4.6) {
+      flat = null;
+      const u = clamp01((g - 4.6) / 0.9);
+      pointy = (top + 60 * S) * (1 - ease(u));
+      cableY = g < 5.5 ? top - R * 0.17 - pointy : top * (1 - clamp01((g - 5.5) / 0.6)) - R * 0.17;   // then the hook goes back up
+    }
+    drawRocket(padX, padY - 6 * S, 0, 0, false, { flat, pointy });
+    if (cableY != null && cableY > 0) drawCable(padX, cableY);
+
+    const sx = standX(), feet = padY - 6 * S;
+    let pose, bubble = null, ba = 0;
+    if (g < 0.9) {
+      const x = W + 40 * S - (W + 40 * S - sx) * ease(g / 0.9);
+      drawCustomer(x, feet, 'walk', t, 1);
+      return;
+    }
+    if (g < 5.5) { pose = 'angry'; bubble = demand; ba = clamp01((g - 0.9) / 0.25) * clamp01((3.4 - g) / 0.3); }
+    else { pose = 'happy'; bubble = verdict; ba = clamp01((g - 5.5) / 0.25); }
+    if (g >= 3.1 && g < 5.5) bubble = null;    // quiet while the crane works
+    drawCustomer(sx, feet, pose, t, 1);
+    if (bubble) drawBubble(sx - 6 * S, feet - (mobile ? 62 : 70) * S, bubble, ba);
   }
 
   function frame(now) {
@@ -337,7 +481,7 @@
     lw = canvas.clientWidth; lh = canvas.clientHeight;
     resize(); smoke = []; rocket = null;
   });
-  if (still) { scene(6.5, 0); return; }   // still frame: rocket on the pad, window open
+  if (still) { scene(4.6, 0); return; }   // still frame: the customer demanding a pointy top
 
   let inView = true;
   new IntersectionObserver(([e]) => {
