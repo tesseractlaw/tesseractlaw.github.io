@@ -69,7 +69,7 @@ h3 { font-family: var(--sans); font-weight: 600; letter-spacing: -0.01em; }
 .btn:hover { transform: translateY(-2px); }
 .btn-primary { background: var(--gold); color: var(--ink); box-shadow: 0 8px 30px rgba(217,164,65,.35); }
 .btn-primary:hover { box-shadow: 0 12px 40px rgba(217,164,65,.5); }
-.btn-ghost { color: #fff; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.04); backdrop-filter: blur(6px); }
+.btn-ghost { color: #fff; border: 1px solid rgba(255,255,255,.35); background: rgba(6,13,31,.35); }
 .btn-ghost:hover { background: rgba(255,255,255,.12); }
 .btn-dark { background: var(--ink); color: var(--paper); }
 .btn-dark:hover { background: var(--blue-ink); }
@@ -85,8 +85,7 @@ h3 { font-family: var(--sans); font-weight: 600; letter-spacing: -0.01em; }
   transition: background .3s, color .3s, box-shadow .3s, padding .3s;
 }
 .nav.scrolled {
-  background: rgba(246, 243, 236, 0.88);
-  backdrop-filter: blur(14px);
+  background: rgba(246, 243, 236, 0.97);
   color: var(--ink);
   box-shadow: 0 1px 0 var(--line);
   padding-block: 0.75rem;
@@ -129,7 +128,7 @@ h3 { font-family: var(--sans); font-weight: 600; letter-spacing: -0.01em; }
   padding: 7rem 0 9rem;
 }
 .eyebrow { display: inline-flex; align-items: center; gap: .6rem; color: var(--gold); margin-bottom: 1.6rem;
-  padding: .45rem 1rem; border: 1px solid rgba(217,164,65,.35); border-radius: 999px; background: rgba(6,13,31,.4); backdrop-filter: blur(4px); }
+  padding: .45rem 1rem; border: 1px solid rgba(217,164,65,.35); border-radius: 999px; background: rgba(6,13,31,.55); }
 .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 0 rgba(217,164,65,.7); animation: pulse 2s infinite; }
 @keyframes pulse { 70% { box-shadow: 0 0 0 10px rgba(217,164,65,0); } 100% { box-shadow: 0 0 0 0 rgba(217,164,65,0); } }
 
@@ -341,7 +340,7 @@ h3 { font-family: var(--sans); font-weight: 600; letter-spacing: -0.01em; }
 .nav.scrolled .brand-by { border-left-color: var(--line); }
 
 /* Author chip above the headline */
-.author-chip { display: inline-flex; align-items: center; gap: .7rem; margin-bottom: 1.8rem; padding: .35rem 1.1rem .35rem .35rem; border-radius: 999px; border: 1px solid rgba(217,164,65,.4); background: rgba(6,13,31,.45); backdrop-filter: blur(6px); font-weight: 500; font-size: .95rem; transition: border-color .2s, background .2s; }
+.author-chip { display: inline-flex; align-items: center; gap: .7rem; margin-bottom: 1.8rem; padding: .35rem 1.1rem .35rem .35rem; border-radius: 999px; border: 1px solid rgba(217,164,65,.4); background: rgba(6,13,31,.6); font-weight: 500; font-size: .95rem; transition: border-color .2s, background .2s; }
 .author-chip:hover { border-color: var(--gold); background: rgba(6,13,31,.7); }
 .author-chip img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
 

@@ -16,17 +16,34 @@ const SITE = {
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/* Performance helpers shared by the canvas scenes:
+   - skip every other frame while the page is being scrolled
+   - only rebuild a scene when its size really changes (mobile address
+     bars fire resize events while scrolling) */
+const scrollBusy = (() => {
+  let until = 0;
+  addEventListener('scroll', () => { until = performance.now() + 160; }, { passive: true });
+  return () => performance.now() < until;
+})();
+function onRealResize(el, fn) {
+  let w = el.clientWidth, h = el.clientHeight;
+  addEventListener('resize', () => {
+    if (el.clientWidth === w && el.clientHeight === h) return;
+    w = el.clientWidth; h = el.clientHeight; fn();
+  });
+}
+
 /* ---------- 2. HERO SPACE SCENE ---------- */
 (function heroScene() {
   const canvas = document.getElementById('space-scene');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
-  let W, H, DPR, stars = [], smoke = [], earth, moon, orbit;
+  let W, H, DPR, stars = [], smoke = [], earth, moon, orbit, earthLayer = null, skip = false;
   let mouseX = 0, mouseY = 0, running = true, last = 0;
   let rocket = null, nextLaunch = 1.2, shooting = null;
 
   function resize() {
-    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    DPR = Math.min(window.devicePixelRatio || 1, 1.5);
     W = canvas.clientWidth; H = canvas.clientHeight;
     canvas.width = W * DPR; canvas.height = H * DPR;
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -43,8 +60,9 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
       r: Math.random() * 1.3 + 0.2,
       d: Math.random() * 3 + 1,           // depth for parallax
       p: Math.random() * Math.PI * 2,     // twinkle phase
-      c: Math.random() < 0.12 ? '255,214,140' : (Math.random() < 0.15 ? '170,200,255' : '255,255,255')
+      c: Math.random() < 0.12 ? '#ffd68c' : (Math.random() < 0.15 ? '#aac8ff' : '#ffffff')
     }));
+    earthLayer = null;   // rebuilt on next frame at the new size
   }
 
   /* --- drawing helpers --- */
@@ -52,9 +70,10 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
     for (const s of stars) {
       const a = 0.35 + 0.65 * Math.abs(Math.sin(t * 0.8 / s.d + s.p));
       const x = s.x + mouseX * s.d * 4, y = s.y + mouseY * s.d * 3;
-      ctx.fillStyle = `rgba(${s.c},${a})`;
+      ctx.globalAlpha = a; ctx.fillStyle = s.c;
       ctx.beginPath(); ctx.arc(x, y, s.r, 0, 6.283); ctx.fill();
     }
+    ctx.globalAlpha = 1;
   }
 
   function drawShootingStar(dt) {
@@ -91,7 +110,19 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
     ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
   }
 
-  function drawEarth(t) {
+  // The planet's glow, body and limb never change, so they are drawn once
+  // into an offscreen layer and copied each frame.
+  function buildEarthLayer() {
+    const top = Math.max(0, Math.floor(earth.y - earth.r * 1.06));
+    const c = document.createElement('canvas');
+    c.width = Math.ceil(W * DPR); c.height = Math.max(1, Math.ceil((H - top) * DPR));
+    const g = c.getContext('2d');
+    g.setTransform(DPR, 0, 0, DPR, 0, -top * DPR);
+    paintEarthStatic(g);
+    earthLayer = { c, top };
+  }
+
+  function paintEarthStatic(ctx) {
     const { x, y, r } = earth;
     // atmosphere glow
     const atm = ctx.createRadialGradient(x, y, r * 0.985, x, y, r * 1.06);
@@ -105,6 +136,16 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
     body.addColorStop(0, '#5fa0ff'); body.addColorStop(0.08, '#2a62c9');
     body.addColorStop(0.2, '#123a86'); body.addColorStop(0.5, '#071a44'); body.addColorStop(1, '#030a1c');
     ctx.fillStyle = body; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+
+    // bright limb line
+    ctx.strokeStyle = 'rgba(170,215,255,0.8)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(x, y, r, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+  }
+
+  function drawEarth(t) {
+    const { x, y, r } = earth;
+    if (!earthLayer) buildEarthLayer();
+    ctx.drawImage(earthLayer.c, 0, earthLayer.top, W, earthLayer.c.height / DPR);
 
     // drifting clouds / land hints along the limb
     ctx.save();
@@ -126,10 +167,6 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
       ctx.fillRect(cx, cy, 1.5, 1.5);
     }
     ctx.restore();
-
-    // bright limb line
-    ctx.strokeStyle = 'rgba(170,215,255,0.8)'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(x, y, r, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
   }
 
   function orbitPoint(a) {
@@ -220,11 +257,14 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
       s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 0.98; s.vy *= 0.98;
       s.r += dt * 14; s.life -= dt * s.decay;
       if (s.life <= 0) { smoke.splice(i, 1); continue; }
+      if (skip) continue;
       const hot = s.life > 0.85;
-      ctx.fillStyle = hot ? `rgba(255,170,90,${(s.life - 0.85) * 4})` : `rgba(220,226,240,${s.life * 0.22})`;
+      ctx.fillStyle = hot ? '#ffaa5a' : '#dce2f0';
+      ctx.globalAlpha = hot ? (s.life - 0.85) * 4 : s.life * 0.22;
       ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill();
     }
-    if (smoke.length > 900) smoke.splice(0, smoke.length - 900);
+    ctx.globalAlpha = 1;
+    if (smoke.length > 450) smoke.splice(0, smoke.length - 450);
   }
 
   function drawRocket(t) {
@@ -261,6 +301,8 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
     if (!running) return;
     const t = now / 1000;
     const dt = Math.min(t - (last || t), 0.05); last = t;
+    skip = scrollBusy() && !skip;
+    if (skip) { updateRocket(dt); drawSmoke(dt); requestAnimationFrame(frame); return; }
     ctx.clearRect(0, 0, W, H);
     drawStars(t);
     drawShootingStar(dt);
@@ -275,7 +317,7 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
   }
 
   resize();
-  window.addEventListener('resize', resize);
+  onRealResize(canvas, resize);
   window.addEventListener('pointermove', e => {
     mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
     mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
@@ -289,12 +331,14 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
   }
 
   // pause when hero is off-screen or tab hidden (saves battery)
+  let inView = true;
   new IntersectionObserver(([e]) => {
-    const was = running; running = e.isIntersecting && !document.hidden;
+    inView = e.intersectionRatio > 0.3;
+    const was = running; running = inView && !document.hidden;
     if (running && !was) { last = 0; requestAnimationFrame(frame); }
-  }).observe(canvas);
+  }, { threshold: [0, 0.3] }).observe(canvas);
   document.addEventListener('visibilitychange', () => {
-    const was = running; running = !document.hidden;
+    const was = running; running = inView && !document.hidden;
     if (running && !was) { last = 0; requestAnimationFrame(frame); }
   });
   requestAnimationFrame(frame);
@@ -307,7 +351,7 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
   const ctx = c.getContext('2d');
   let pts = [], W, H, on = false;
   function size() {
-    const d = Math.min(devicePixelRatio || 1, 2);
+    const d = Math.min(devicePixelRatio || 1, 1.5);
     W = c.clientWidth; H = c.clientHeight; c.width = W * d; c.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0);
     pts = Array.from({ length: Math.round(W * H / 6000) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.1 + .2, p: Math.random() * 6 }));
   }
@@ -315,12 +359,14 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
     ctx.clearRect(0, 0, W, H);
     const t = now / 1000;
     for (const s of pts) {
-      ctx.fillStyle = `rgba(255,255,255,${.25 + .5 * Math.abs(Math.sin(t * .6 + s.p))})`;
+      ctx.globalAlpha = .25 + .5 * Math.abs(Math.sin(t * .6 + s.p));
       ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill();
     }
+    ctx.globalAlpha = 1;
     if (on && !reduceMotion) requestAnimationFrame(draw);
   }
-  size(); addEventListener('resize', size); draw(0);
+  ctx.fillStyle = '#fff';
+  size(); onRealResize(c, () => { size(); ctx.fillStyle = '#fff'; }); draw(0);
   new IntersectionObserver(([e]) => { const was = on; on = e.isIntersecting; if (on && !was) requestAnimationFrame(draw); }).observe(c);
 })();
 

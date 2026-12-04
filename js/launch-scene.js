@@ -21,10 +21,12 @@
   ];
 
   let W, H, S, mobile, horizon, padX, padY, R, stars = [], glints = [];
-  let smoke = [], rocket = null, cycle = -1, last = 0, t0 = null, running = true;
+  let smoke = [], rocket = null, cycle = -1, last = 0, t0 = null, running = true, bg = null, puffImg = null, skipped = false;
+  let scrollUntil = 0;
+  addEventListener('scroll', () => { scrollUntil = performance.now() + 160; }, { passive: true });
 
   function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     W = canvas.clientWidth; H = canvas.clientHeight;
     canvas.width = W * dpr; canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -36,6 +38,37 @@
     R = 150 * S;                         // rocket height
     stars = Array.from({ length: Math.round(W * H / 6000) }, () => ({ x: Math.random() * W, y: Math.random() * horizon * 0.55, r: Math.random() * 1.1 + .2, p: Math.random() * 6 }));
     glints = Array.from({ length: 34 }, () => ({ x: Math.random(), y: Math.random(), w: 6 + Math.random() * 26, p: Math.random() * 6 }));
+    bg = buildBackground(dpr);
+    puffImg = buildPuff();
+  }
+
+  // Sky gradient, sun and sea gradient never change: draw them once.
+  function buildBackground(dpr) {
+    const c = document.createElement('canvas');
+    c.width = Math.ceil(W * dpr); c.height = Math.ceil(H * dpr);
+    const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const sky = g.createLinearGradient(0, 0, 0, horizon);
+    sky.addColorStop(0, '#0e1d45'); sky.addColorStop(0.45, '#2c4384'); sky.addColorStop(0.78, '#c9839a'); sky.addColorStop(1, '#f6c48a');
+    g.fillStyle = sky; g.fillRect(0, 0, W, horizon + 1);
+    const sx = W * (mobile ? 0.2 : 0.3), sr = 46 * S;
+    const glow = g.createRadialGradient(sx, horizon, 0, sx, horizon, sr * 4);
+    glow.addColorStop(0, 'rgba(255,214,150,.55)'); glow.addColorStop(1, 'rgba(255,214,150,0)');
+    g.fillStyle = glow; g.fillRect(sx - sr * 4, horizon - sr * 4, sr * 8, sr * 4);
+    g.fillStyle = '#ffe2ae'; g.beginPath(); g.arc(sx, horizon + sr * 0.35, sr, Math.PI, 0); g.fill();
+    const sea = g.createLinearGradient(0, horizon, 0, H);
+    sea.addColorStop(0, '#5a6c9c'); sea.addColorStop(0.25, '#2a3b6b'); sea.addColorStop(1, '#0b1634');
+    g.fillStyle = sea; g.fillRect(0, horizon, W, H - horizon);
+    return c;
+  }
+
+  // One soft smoke puff, reused for every particle.
+  function buildPuff() {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d');
+    const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, 'rgba(255,236,222,1)'); r.addColorStop(1, 'rgba(255,236,222,0)');
+    g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+    return c;
   }
 
   const ease = u => u < 0 ? 0 : u > 1 ? 1 : 1 - Math.pow(1 - u, 3);
@@ -43,24 +76,13 @@
 
   /* ---------- background ---------- */
   function drawSky(t) {
-    const g = ctx.createLinearGradient(0, 0, 0, horizon);
-    g.addColorStop(0, '#0e1d45');
-    g.addColorStop(0.45, '#2c4384');
-    g.addColorStop(0.78, '#c9839a');
-    g.addColorStop(1, '#f6c48a');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, horizon + 1);
+    ctx.drawImage(bg, 0, 0, W, H);
+    ctx.fillStyle = '#fff';
     for (const s of stars) {
-      ctx.globalAlpha = (0.35 + 0.35 * Math.sin(t * 1.3 + s.p)) * (1 - s.y / (horizon * 0.55));
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill();
+      ctx.globalAlpha = Math.max(0, (0.35 + 0.35 * Math.sin(t * 1.3 + s.p)) * (1 - s.y / (horizon * 0.55)));
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill();
     }
     ctx.globalAlpha = 1;
-    // sun rising over the sea
-    const sx = W * (mobile ? 0.2 : 0.3), sr = 46 * S;
-    const glow = ctx.createRadialGradient(sx, horizon, 0, sx, horizon, sr * 4);
-    glow.addColorStop(0, 'rgba(255,214,150,.55)'); glow.addColorStop(1, 'rgba(255,214,150,0)');
-    ctx.fillStyle = glow; ctx.fillRect(sx - sr * 4, horizon - sr * 4, sr * 8, sr * 4);
-    ctx.fillStyle = '#ffe2ae';
-    ctx.beginPath(); ctx.arc(sx, horizon + sr * 0.35, sr, Math.PI, 0); ctx.fill();
     // a few thin clouds catching the light
     ctx.fillStyle = 'rgba(255,220,200,.12)';
     for (let i = 0; i < 4; i++) {
@@ -70,15 +92,12 @@
   }
 
   function drawSea(t) {
-    const g = ctx.createLinearGradient(0, horizon, 0, H);
-    g.addColorStop(0, '#5a6c9c'); g.addColorStop(0.25, '#2a3b6b'); g.addColorStop(1, '#0b1634');
-    ctx.fillStyle = g; ctx.fillRect(0, horizon, W, H - horizon);
     const sx = W * (mobile ? 0.2 : 0.3);
     for (const gl of glints) {
       const y = horizon + 4 + gl.y * (H - horizon) * 0.6;
       const spread = (y - horizon) * 1.4 + 20;
       const x = sx + (gl.x - 0.5) * spread;
-      ctx.globalAlpha = 0.25 + 0.3 * Math.sin(t * 2 + gl.p);
+      ctx.globalAlpha = Math.max(0, 0.25 + 0.3 * Math.sin(t * 2 + gl.p));
       ctx.fillStyle = '#ffd9a0';
       ctx.fillRect(x - gl.w / 2, y, gl.w * (1 - (y - horizon) / H), 1.6);
     }
@@ -198,15 +217,15 @@
       p.r += 5 * S * dt;
     }
     smoke = smoke.filter(p => p.age < p.life);
+    if (smoke.length > 350) smoke.splice(0, smoke.length - 350);
   }
 
   function drawSmoke() {
     for (const p of smoke) {
-      const a = (1 - p.age / p.life) * 0.42;
-      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
-      g.addColorStop(0, `rgba(255,236,222,${a})`); g.addColorStop(1, 'rgba(255,236,222,0)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
+      ctx.globalAlpha = (1 - p.age / p.life) * 0.42;
+      ctx.drawImage(puffImg, p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
     }
+    ctx.globalAlpha = 1;
   }
 
   /* ---------- the launch window panel ---------- */
@@ -305,21 +324,29 @@
     if (!running) return;
     const t = now / 1000;
     if (t0 === null) t0 = t;
+    if (performance.now() < scrollUntil && (skipped = !skipped)) { requestAnimationFrame(frame); return; }   // half rate while scrolling
     const dt = Math.min(t - (last || t), 0.05); last = t;
     scene(t - t0, dt);
     requestAnimationFrame(frame);
   }
 
   resize();
-  addEventListener('resize', () => { resize(); smoke = []; rocket = null; });
+  let lw = canvas.clientWidth, lh = canvas.clientHeight;
+  addEventListener('resize', () => {
+    if (canvas.clientWidth === lw && canvas.clientHeight === lh) return;   // mobile address bar
+    lw = canvas.clientWidth; lh = canvas.clientHeight;
+    resize(); smoke = []; rocket = null;
+  });
   if (still) { scene(6.5, 0); return; }   // still frame: rocket on the pad, window open
 
+  let inView = true;
   new IntersectionObserver(([e]) => {
-    const was = running; running = e.isIntersecting && !document.hidden;
+    inView = e.intersectionRatio > 0.3;
+    const was = running; running = inView && !document.hidden;
     if (running && !was) { last = 0; requestAnimationFrame(frame); }
-  }).observe(canvas);
+  }, { threshold: [0, 0.3] }).observe(canvas);
   document.addEventListener('visibilitychange', () => {
-    const was = running; running = !document.hidden;
+    const was = running; running = inView && !document.hidden;
     if (running && !was) { last = 0; requestAnimationFrame(frame); }
   });
   requestAnimationFrame(frame);
