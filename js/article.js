@@ -6,6 +6,23 @@
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/* Performance helpers shared by the canvas scenes:
+   - skip every other frame while the page is being scrolled
+   - only rebuild a scene when its size really changes (mobile address
+     bars fire resize events while scrolling) */
+const scrollBusy = (() => {
+  let until = 0;
+  addEventListener('scroll', () => { until = performance.now() + 160; }, { passive: true });
+  return () => performance.now() < until;
+})();
+function onRealResize(el, fn) {
+  let w = el.clientWidth, h = el.clientHeight;
+  addEventListener('resize', () => {
+    if (el.clientWidth === w && el.clientHeight === h) return;
+    w = el.clientWidth; h = el.clientHeight; fn();
+  });
+}
+
 /* ---------- 1. LANDING SCENE ----------
    Loop: lander descends with thrusters firing, kicks up dust on
    touchdown, lowers a ramp, and a small rover drives out. */
@@ -20,7 +37,7 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
   const ground = x => H * (W > 760 ? 0.8 : 0.5) + Math.pow((x - W * 0.5) / W, 2) * H * 0.35;
 
   function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     W = canvas.clientWidth; H = canvas.clientHeight;
     canvas.width = W * dpr; canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -38,10 +55,12 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
 
   /* --- background --- */
   function drawSky(t) {
+    ctx.fillStyle = '#fff';
     for (const s of stars) {
-      ctx.fillStyle = `rgba(255,255,255,${.3 + .6 * Math.abs(Math.sin(t * .7 + s.p))})`;
+      ctx.globalAlpha = .3 + .6 * Math.abs(Math.sin(t * .7 + s.p));
       ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill();
     }
+    ctx.globalAlpha = 1;
     // Earth, low on the horizon as seen from the south pole
     const ex = W * 0.2, ey = H * 0.24, er = Math.max(26, Math.min(W, H) * 0.055);
     const glow = ctx.createRadialGradient(ex, ey, er, ex, ey, er * 2.6);
@@ -169,9 +188,11 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
       const d = dust[i];
       d.x += d.vx * dt; d.y += d.vy * dt; d.vx *= .96; d.vy += 20 * dt; d.r += dt * 10; d.life -= dt * .55;
       if (d.life <= 0) { dust.splice(i, 1); continue; }
-      ctx.fillStyle = `rgba(200,192,175,${d.life * .35})`;
+      ctx.fillStyle = '#c8c0af'; ctx.globalAlpha = d.life * .35;
       ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, 6.283); ctx.fill();
     }
+    ctx.globalAlpha = 1;
+    if (dust.length > 300) dust.splice(0, dust.length - 300);
   }
 
   const ease = u => 1 - Math.pow(1 - u, 3);
@@ -231,21 +252,26 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
     if (!running) return;
     const t = now / 1000;
     if (t0 === null) t0 = t;
-    const dt = Math.min(t - (last || t), .05); last = t;
+    const dt = Math.min(t - (last || t), .05);
+    if (scrollBusy() && (skipped = !skipped)) { requestAnimationFrame(frame); return; }   // half rate while scrolling
+    last = t;
     scene(t - t0, dt);
     requestAnimationFrame(frame);
   }
+  let skipped = false;
 
   resize();
-  addEventListener('resize', resize);
+  onRealResize(canvas, resize);
   if (reduceMotion) { scene(15, 0); return; }   // still frame: landed, rover out
 
+  let inView = true;
   new IntersectionObserver(([e]) => {
-    const was = running; running = e.isIntersecting && !document.hidden;
+    inView = e.intersectionRatio > 0.3;
+    const was = running; running = inView && !document.hidden;
     if (running && !was) { last = 0; requestAnimationFrame(frame); }
-  }).observe(canvas);
+  }, { threshold: [0, 0.3] }).observe(canvas);
   document.addEventListener('visibilitychange', () => {
-    const was = running; running = !document.hidden;
+    const was = running; running = inView && !document.hidden;
     if (running && !was) { last = 0; requestAnimationFrame(frame); }
   });
   requestAnimationFrame(frame);
